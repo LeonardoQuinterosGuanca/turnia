@@ -21,3 +21,7 @@ services:
         generateValue: true
       - key: DEMO_LOGIN
         value: "true"
+      - key: GEMINI_API_KEY # asistente de voz (plan gratis): se pega a mano
+        sync: false
+      - key: ELEVENLABS_API_KEY # voz natural de Lía: se pega a mano
+        sync: false

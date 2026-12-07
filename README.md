@@ -22,6 +22,21 @@ Aplicación **full stack** para reservar turnos con profesionales de la salud. E
 
 ![Panel del consultorio](docs/panel.png)
 
+## Turnia Voz: recepcionista con IA
+
+En `/voz` atiende **Lía**, una recepcionista virtual: le hablás (o le escribís), entiende qué turno querés, consulta los horarios reales y lo reserva.
+
+- **Modelo:** Gemini 3.1 Flash-Lite (`gemini-3.1-flash-lite`, con `gemini-3.5-flash-lite` de respaldo) con el SDK oficial `@google/genai`, en el **plan gratis** de Google AI Studio.
+- **Function calling:** el modelo no toca la base; elige una de tres herramientas (`listar_profesionales`, `consultar_disponibilidad`, `reservar_turno`) y el servidor la ejecuta con la misma lógica y las mismas validaciones Zod que la web (`src/lib/agente/herramientas.ts`).
+- **Loop del agente** en `src/app/api/voz/route.ts`: manda la conversación, ejecuta las herramientas que pide Gemini, devuelve los resultados y repite hasta que responde sin herramientas (máximo 6 vueltas).
+- **Streaming de punta a punta:** el texto llega en NDJSON y el navegador lo va leyendo **oración por oración** mientras sigue llegando el resto.
+- **Voz natural con ElevenLabs:** cada oración se convierte en audio con `eleven_flash_v2_5` en `/api/voz/audio` (la API key nunca llega al navegador). Mientras suena una oración ya se descarga la siguiente, y el saludo viene grabado en `public/audio/saludo.mp3` para no gastar cupo.
+- **Respaldo sin costo:** si ElevenLabs no está configurado, se termina el cupo o falla, Lía sigue hablando con `speechSynthesis` del navegador sin cortar la conversación. Para escuchar se usa la Web Speech API (Chrome y Edge; en otros navegadores se puede escribir).
+- **Esferas animadas** en Canvas que reaccionan al volumen real: tu micrófono y el audio de Lía pasan por un `AnalyserNode` de Web Audio.
+- **Guion de respaldo sin IA** (`src/lib/agente/guion.ts`): si Gemini no está configurado, se termina el cupo gratis del día o falla, Lía sigue atendiendo con una conversación de pasos fijos que entiende frases comunes ("el jueves a las 5", "con la dentista", emails dictados). Saca todos los datos que puede de cada frase y pregunta solo lo que falta (*slot filling*). Tiene tests.
+- **Costo cero:** Gemini y ElevenLabs en sus planes gratis, con límites por visitante y por día para que el cupo alcance.
+
+
 ## Stack
 
 Next.js 16 · React 19 · TypeScript · PostgreSQL (Neon en producción, PGlite en local) · Drizzle ORM · Auth.js · Zod · Vitest · Render
@@ -90,6 +105,10 @@ Con `DEMO_LOGIN=true` el panel tiene un botón **"Entrar como demo"**, así que 
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | OAuth App de GitHub (callback: `/api/auth/callback/github`) |
 | `DEMO_LOGIN` | `true` para habilitar el acceso demo al panel |
 | `WEBHOOK_SECRET` | Secreto compartido para firmar los webhooks de pago |
+| `GEMINI_API_KEY` | API key de Gemini para el asistente de voz (opcional; sin ella, guion sin IA) |
+| `GEMINI_MODEL` | Otro modelo de Gemini (opcional) |
+| `ELEVENLABS_API_KEY` | Voz natural de Lía (opcional; sin ella usa la voz del navegador) |
+| `ELEVENLABS_VOICE_ID` | Otra voz de ElevenLabs (opcional; por defecto Sarah) |
 
 ## API REST
 
