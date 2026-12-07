@@ -28,6 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <nav className="nav" aria-label="Principal">
               <Link href="/reservar">Reservar</Link>
+              <Link href="/voz">Por voz</Link>
               <Link href="/panel">Panel</Link>
             </nav>
           </div>

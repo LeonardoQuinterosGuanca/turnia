@@ -28,6 +28,11 @@ const FEATURES = [
     icono: "M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4",
   },
   {
+    titulo: "Recepcionista con IA",
+    texto: "Lía atiende por voz: entiende lo que pedís, consulta horarios y reserva el turno usando herramientas (function calling) de Gemini, con respuestas en streaming y voz natural.",
+    icono: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3",
+  },
+  {
     titulo: "Webhooks firmados",
     texto: "El pago de la seña llega como webhook con firma HMAC, protección contra repeticiones e idempotencia: cada evento se procesa una sola vez.",
     icono: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
@@ -54,7 +59,10 @@ export default function Inicio() {
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </Link>
-          <Link href="/panel" className="btn">
+          <Link href="/voz" className="btn">
+            Reservar por voz
+          </Link>
+          <Link href="/panel" className="btn btn--ghost">
             Panel del consultorio
           </Link>
         </div>
