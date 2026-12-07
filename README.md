@@ -24,7 +24,7 @@ Aplicación **full stack** para reservar turnos con profesionales de la salud. E
 
 ## Stack
 
-Next.js 16 · React 19 · TypeScript · PostgreSQL (Neon en producción, PGlite en local) · Drizzle ORM · Auth.js · Zod · Vitest · Vercel
+Next.js 16 · React 19 · TypeScript · PostgreSQL (Neon en producción, PGlite en local) · Drizzle ORM · Auth.js · Zod · Vitest · Render
 
 ## Arquitectura
 
@@ -114,13 +114,18 @@ curl http://localhost:3000/api/turnos?fecha=2026-12-15
 
 **Webhook** `POST /api/webhooks/pagos` con header `x-turnia-firma: t=<timestamp>,v1=<hmac>`, donde la firma es `HMAC-SHA256(WEBHOOK_SECRET, "<timestamp>.<cuerpo>")`. Responde 401 si la firma no es válida o tiene más de 5 minutos.
 
-## Deploy (Vercel + Neon)
+## Deploy (Render + Neon)
+
+El repo incluye un **Blueprint** de Render (`render.yaml`) que define el servicio y genera solos los secretos.
 
 1. Crear una base en [Neon](https://neon.tech) y copiar la *connection string*.
-2. Crear una OAuth App en GitHub con callback `https://<tu-dominio>/api/auth/callback/github`.
-3. Importar el repo en [Vercel](https://vercel.com) y cargar las variables de entorno.
-4. Vercel usa el script `vercel-build`, que **aplica las migraciones antes del build**.
-5. Cargar los datos de ejemplo una vez: `DATABASE_URL=<neon> npm run db:seed`.
+2. En [Render](https://render.com): **New → Blueprint**, elegir este repo y pegar `DATABASE_URL` cuando la pida.
+3. El build corre `npm run db:migrate` antes de `next build`: **las migraciones se aplican solas** en cada deploy.
+4. Cargar los datos de ejemplo una vez: `DATABASE_URL=<neon> npm run db:seed`.
+5. (Opcional) Login con GitHub: crear una OAuth App con callback `https://<tu-servicio>.onrender.com/api/auth/callback/github` y agregar `AUTH_GITHUB_ID` y `AUTH_GITHUB_SECRET` en Render.
+
+> En el plan gratis de Render el servicio se "duerme" tras 15 minutos sin visitas: la primera carga puede tardar unos segundos.
+> También funciona en Vercel: el script `vercel-build` aplica las migraciones antes del build.
 
 ---
 

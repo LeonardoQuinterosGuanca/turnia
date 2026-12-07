@@ -1,0 +1,23 @@
+# Blueprint de Render: en el panel, New → Blueprint → este repo.
+# Crea el servicio web y genera solos los secretos.
+services:
+  - type: web
+    name: turnia
+    runtime: node
+    plan: free
+    region: virginia
+    # Las migraciones se aplican antes de cada build (como vercel-build)
+    buildCommand: npm ci && npm run db:migrate && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # se pega a mano: la cadena de conexión de Neon
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: DEMO_LOGIN
+        value: "true"

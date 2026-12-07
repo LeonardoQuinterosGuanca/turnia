@@ -49,6 +49,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   }),
   // JWT: la sesión viaja en una cookie firmada y encriptada (no consulta la base en cada pedido)
   session: { strategy: "jwt" },
+  // Detrás del proxy de Render/Vercel el host real viene en x-forwarded-host: confiamos en él
+  trustHost: true,
   providers,
   pages: { signIn: "/login" },
   callbacks: {
