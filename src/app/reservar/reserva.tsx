@@ -6,7 +6,7 @@
    dentro de useEffect, cancelando el pedido anterior con AbortController.
    El envío final usa una Server Action con useActionState.
    ========================================================= */
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { reservarTurno, type EstadoFormulario } from "@/app/actions";
 import { diaSemana, sumarDias } from "@/lib/fechas";
 import type { Feriado } from "@/lib/feriados";
@@ -25,6 +25,7 @@ type Slot = { inicio: string; hora: string; libre: boolean };
 type Disponibilidad = { clave: string; slots: Slot[]; feriado: string | null; error?: string };
 
 const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const CABECERA = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
@@ -39,6 +40,16 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
   const pro = profesionales.find((p) => p.id === proId);
   const feriadosPorFecha = useMemo(() => new Map(feriados.map((f) => [f.fecha, f.nombre])), [feriados]);
   const proximosDias = useMemo(() => Array.from({ length: 21 }, (_, i) => sumarDias(hoy, i)), [hoy]);
+  // Celdas vacías al principio para que cada día caiga en su columna (lunes primero)
+  const huecos = (diaSemana(hoy) + 6) % 7;
+
+  // Al aparecer un paso nuevo, lo acercamos a la vista con un scroll suave
+  const paso2 = useRef<HTMLElement>(null);
+  const paso3 = useRef<HTMLElement>(null);
+  const paso4 = useRef<HTMLElement>(null);
+  useEffect(() => mostrar(paso2.current), [proId]);
+  useEffect(() => mostrar(paso3.current), [fecha]);
+  useEffect(() => mostrar(paso4.current), [slot]);
 
   // Pide los horarios cada vez que cambia el profesional o el día
   const clave = proId && fecha ? `${proId}|${fecha}|${reintento}` : null;
@@ -74,7 +85,7 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
   return (
     <div className="steps">
       {/* PASO 1 */}
-      <section className="card" aria-labelledby="paso-1">
+      <section className="card step" aria-labelledby="paso-1">
         <div className="step__head">
           <span className="step__num">1</span>
           <h2 className="step__title" id="paso-1">
@@ -85,8 +96,8 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
           <p className="vacio">Todavía no hay profesionales cargados.</p>
         ) : (
           <div className="pros">
-            {profesionales.map((p) => (
-              <button key={p.id} type="button" className="pro" aria-pressed={p.id === proId} onClick={() => elegirPro(p.id)}>
+            {profesionales.map((p, i) => (
+              <button key={p.id} type="button" className="pro" style={{ "--i": i } as React.CSSProperties} aria-pressed={p.id === proId} onClick={() => elegirPro(p.id)}>
                 <span className="pro__esp">{p.especialidad}</span>
                 <span className="pro__nombre">{p.nombre}</span>
                 <span className="pro__meta">
@@ -100,15 +111,23 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
 
       {/* PASO 2 */}
       {pro && (
-        <section className="card" aria-labelledby="paso-2">
+        <section ref={paso2} key={pro.id} className="card step" aria-labelledby="paso-2">
           <div className="step__head">
             <span className="step__num">2</span>
             <h2 className="step__title" id="paso-2">
               Elegí el día
             </h2>
           </div>
-          <div className="dias" role="group" aria-label="Próximos días">
-            {proximosDias.map((f) => {
+          <div className="calendario" role="group" aria-label="Próximos 21 días">
+            {CABECERA.map((d) => (
+              <span key={d} className="calendario__cab" aria-hidden="true">
+                {d}
+              </span>
+            ))}
+            {Array.from({ length: huecos }, (_, i) => (
+              <span key={`hueco-${i}`} aria-hidden="true" />
+            ))}
+            {proximosDias.map((f, i) => {
               const feriado = feriadosPorFecha.get(f);
               const atiende = pro.dias.includes(diaSemana(f));
               const [, mes, dia] = f.split("-").map(Number);
@@ -116,26 +135,30 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
                 <button
                   key={f}
                   type="button"
-                  className={`dia${feriado ? " dia--feriado" : ""}`}
+                  className={`dia${feriado ? " dia--feriado" : ""}${f === hoy ? " dia--hoy" : ""}`}
+                  style={{ "--i": i } as React.CSSProperties}
                   aria-pressed={f === fecha}
                   disabled={!atiende || Boolean(feriado)}
                   title={feriado ? `Feriado: ${feriado}` : atiende ? undefined : "No atiende este día"}
                   aria-label={`${DIAS_CORTOS[diaSemana(f)]} ${dia} de ${MESES[mes - 1]}${feriado ? `, feriado: ${feriado}` : ""}`}
                   onClick={() => elegirFecha(f)}
                 >
-                  <small>{f === hoy ? "hoy" : DIAS_CORTOS[diaSemana(f)]}</small>
                   <strong>{dia}</strong>
-                  {feriado ? <span className="dia__tag">FERIADO</span> : <small>{MESES[mes - 1]}</small>}
+                  <small>{feriado ? "feriado" : f === hoy ? "hoy" : dia === 1 || i === 0 ? MESES[mes - 1] : " "}</small>
                 </button>
               );
             })}
           </div>
+          <p className="calendario__leyenda">
+            <span className="leyenda leyenda--feriado">Feriado</span>
+            <span className="leyenda leyenda--no">No atiende</span>
+          </p>
         </section>
       )}
 
       {/* PASO 3 */}
       {pro && fecha && (
-        <section className="card" aria-labelledby="paso-3" aria-busy={cargando}>
+        <section ref={paso3} className="card step" aria-labelledby="paso-3" aria-busy={cargando}>
           <div className="step__head">
             <span className="step__num">3</span>
             <h2 className="step__title" id="paso-3">
@@ -160,12 +183,13 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
           ) : !disp?.slots.some((s) => s.libre) ? (
             <p className="vacio">No quedan horarios libres para este día.</p>
           ) : (
-            <div className="slots" role="group" aria-label="Horarios disponibles">
-              {disp.slots.map((s) => (
+            <div className="slots" role="group" aria-label="Horarios disponibles" key={clave}>
+              {disp.slots.map((s, i) => (
                 <button
                   key={s.inicio}
                   type="button"
                   className="slot"
+                  style={{ "--i": i } as React.CSSProperties}
                   disabled={!s.libre}
                   aria-pressed={slot?.inicio === s.inicio}
                   aria-label={s.libre ? `${s.hora} horas` : `${s.hora}, ocupado`}
@@ -181,7 +205,7 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
 
       {/* PASO 4 */}
       {pro && fecha && slot && (
-        <section className="card" aria-labelledby="paso-4">
+        <section ref={paso4} className="card step" aria-labelledby="paso-4">
           <div className="step__head">
             <span className="step__num">4</span>
             <h2 className="step__title" id="paso-4">
@@ -225,6 +249,13 @@ export function Reserva({ profesionales, feriados, hoy }: { profesionales: Pro[]
       )}
     </div>
   );
+}
+
+/** Lleva el paso a la vista (sin animar si el sistema pide menos movimiento) */
+function mostrar(el: HTMLElement | null) {
+  if (!el) return;
+  const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "nearest" });
 }
 
 function Campo(props: { nombre: string; etiqueta: string; tipo?: string; autoComplete?: string; estado: EstadoFormulario }) {

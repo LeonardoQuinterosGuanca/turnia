@@ -58,15 +58,35 @@ export default function Inicio() {
             Panel del consultorio
           </Link>
         </div>
+
+        {/* Vista previa decorativa: dos turnos que flotan */}
+        <div className="demo" aria-hidden="true">
+          <div className="card demo__card">
+            <span className="demo__avatar">VR</span>
+            <div>
+              <strong>Dra. Valeria Ruiz · Odontología</strong>
+              <span>Miércoles 10:30 h · seña pagada</span>
+            </div>
+            <span className="badge badge--confirmado">confirmado</span>
+          </div>
+          <div className="card demo__card">
+            <span className="demo__avatar">MS</span>
+            <div>
+              <strong>Dr. Martín Sosa · Clínica médica</strong>
+              <span>Jueves 09:20 h</span>
+            </div>
+            <span className="badge badge--pendiente">pendiente</span>
+          </div>
+        </div>
       </section>
 
       <section className="container" aria-labelledby="como-titulo">
-        <h2 className="section-title" id="como-titulo">
+        <h2 className="section-title revelar" id="como-titulo">
           Cómo está hecho
         </h2>
         <div className="features">
           {FEATURES.map((f) => (
-            <article key={f.titulo} className="card feature">
+            <article key={f.titulo} className="card feature revelar">
               <span className="feature__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d={f.icono} />
